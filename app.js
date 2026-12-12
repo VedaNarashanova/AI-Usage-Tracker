@@ -1,6 +1,6 @@
 // AI Tracker: connects the pages to Supabase.
 // This key is the public ("publishable") one and is safe to ship. Access is
-// enforced by the database rules in supabase/schema.sql. Never put a secret key here.
+// enforced by the database rules in supabase/migrations/. Never put a secret key here.
 const SUPABASE_URL = 'https://xpgipdvnleyvjumlnesl.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_HDbU9tqCChm1HqSaLIY30Q_DFIJbQCt';
 
@@ -47,7 +47,7 @@ function showMessage(text, kind = 'error', box = $('#message')) {
 
 function errorText(error) {
   if (['PGRST205', 'PGRST202', '42P01'].includes(error.code)) {
-    return 'The database isn’t set up yet. Run supabase/schema.sql in the Supabase SQL Editor, then reload this page.';
+    return 'The database isn’t set up yet. Run the migration in supabase/migrations/, then reload this page.';
   }
   if (/fetch|network/i.test(error.message)) {
     return 'Couldn’t reach the server. Check your connection and try again.';
@@ -103,11 +103,13 @@ function startLogin() {
         location.href = 'index.html';
         return;
       }
-      const options = { data: { full_name: $('#full-name').value.trim(), department: $('#department').value } };
-      if (location.protocol.startsWith('http')) options.emailRedirectTo = new URL('index.html', location.href).href;
-      const { session } = await run(db.auth.signUp({ ...credentials, options }));
-      if (session) location.href = 'index.html';
-      else showMessage('Check your email and open the link to confirm your account. Then sign in here.', 'success');
+      const fullName = $('#full-name').value.trim();
+      if (!fullName) throw new Error('Enter your full name.');
+      // The database creates the profile from this, always with the role "employee".
+      const data = { full_name: fullName, department: $('#department').value };
+      const { session } = await run(db.auth.signUp({ ...credentials, options: { data } }));
+      if (!session) throw new Error('Your account was created, but email confirmation is on in Supabase. Confirm your email, then sign in.');
+      location.href = 'index.html';
     });
   });
 }
@@ -323,22 +325,31 @@ async function start() {
   }
 
   $('#sign-out').hidden = false;
-  $('#sign-out').addEventListener('click', async () => {
-    await db.auth.signOut({ scope: 'local' });
-    location.href = 'login.html';
-  });
+  $('#sign-out').addEventListener('click', () => withButton($('#sign-out'), async () => {
+    const { error } = await db.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    location.replace('login.html');
+  }));
 
-  const profile = await run(db.from('profiles').select('*').eq('id', session.user.id).maybeSingle());
+  const profile = await run(db.from('profiles')
+    .select('id, full_name, role, department:departments!profiles_department_id_fkey(name)')
+    .eq('id', session.user.id).maybeSingle());
   if (!profile) {
     throw new Error('Your account has no profile. It may have been created before the database was set up. Delete the user in Supabase, then create the account again.');
   }
-  $('#user-name').textContent = profile.full_name;
-  $('#user-detail').textContent = `, ${profile.role === 'manager' ? 'manager' : profile.department}`;
+  const name = profile.full_name || session.user.email;
+  const department = profile.department?.name || 'no department';
+  $('#user-name').textContent = name;
+  $('#user-detail').textContent = `, ${profile.role === 'manager' ? 'manager' : department}`;
   $('#nav-review').hidden = profile.role !== 'manager';
 
-  await { overview: startOverview, log: startLog, review: startReview }[page](profile);
-  $('#content').hidden = false;
+  // Temporary: startOverview, startLog and startReview still use the old tables,
+  // so they are not run until each page is updated for the new database.
+  showMessage(`You’re signed in as ${name}. Department: ${department}. Role: ${profile.role}. This page isn’t connected to the new database yet.`, 'success');
 }
+
+// Going back after signing out must not show the old page from the browser's memory.
+addEventListener('pageshow', (event) => { if (event.persisted) location.reload(); });
 
 start()
   .catch((error) => showMessage(errorText(error)))
