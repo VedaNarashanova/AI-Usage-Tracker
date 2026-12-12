@@ -9,7 +9,7 @@ Plain HTML, CSS and JavaScript in the browser, with Supabase for sign-in and dat
 - GitHub: https://github.com/VedaNarashanova/AI-Usage-Tracker
 - Supabase project ID: `xpgipdvnleyvjumlnesl`
 
-**The frontend is behind the database.** The pages and `app.js` still use the old design (`entries` table, `review_entry`, `resubmit_entry`, `get_overview`, old tool, department and status names) and must be updated to match the migration.
+**The frontend is only partly updated.** Sign-up, sign-in and sign-out use the new database. The Overview, Log AI use and Review pages are switched off in `start()` in `app.js`, because their code still uses the old design (`entries` table, `review_entry`, `resubmit_entry`, `get_overview`, old tool, department and status names). Update each page to match the migration, then switch it back on.
 
 ## Users
 
