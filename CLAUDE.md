@@ -9,7 +9,7 @@ Plain HTML, CSS and JavaScript in the browser, with Supabase for sign-in and dat
 - GitHub: https://github.com/VedaNarashanova/AI-Usage-Tracker
 - Supabase project ID: `xpgipdvnleyvjumlnesl`
 
-**The analytics dashboard is not updated yet.** Authentication, the employee dashboard (`use-cases.html`) and manager review (`review.html`) use the new database. `index.html` is switched off in `start()` in `app.js`, because `startOverview` still uses the old design (`get_overview`). Rewrite it to use `get_company_totals`, then switch it back on.
+Every page uses the Supabase database.
 
 ## Users
 
@@ -20,7 +20,7 @@ Plain HTML, CSS and JavaScript in the browser, with Supabase for sign-in and dat
 
 | File | Purpose |
 |---|---|
-| `index.html` | Dashboard (managers only): total hours saved per week, by tool and by department |
+| `index.html` | Overview, managers only: the analytics dashboard |
 | `use-cases.html` | Employee dashboard: the user's own use cases, newest first, with add, edit and delete |
 | `review.html` | Managers only: everyone's use cases, with filters, status and comments |
 | `login.html` | Sign in or create an account |
@@ -28,6 +28,7 @@ Plain HTML, CSS and JavaScript in the browser, with Supabase for sign-in and dat
 | `styles.css` | All styling, shared by every page |
 | `supabase/migrations/` | Database schema: tables, access rules and functions, as migration files |
 | `supabase/make-manager.sql` | Makes an existing account a manager |
+| `.claude/skills/dashboard-development/` | Claude skill. Use it for any work on the dashboard, charts or metrics |
 
 Run locally with `npx serve -l 3000`, then open http://localhost:3000. Port 3000 matches Supabase's default address for email confirmation links.
 
@@ -57,6 +58,16 @@ Statuses: **Idea** (default), **Testing**, **In use**, **Rejected**. Only manage
 - The form limits hours to 0–168 and the length of text. The database only requires hours of 0 or more.
 - Status and manager comment are shown but never sent. The database refuses them.
 
+## Dashboard rules
+
+Before changing the dashboard, load the `dashboard-development` skill (type `/dashboard-development`) and finish with its checklist.
+
+- Shows total hours saved per week, use cases by status, hours saved by department, most used AI tools, and a table of hours by department and tool.
+- Hours and tools come from `get_company_totals`, so they count only "In use". Status cards count every use case.
+- "Most used" means the number of use cases in use, not hours.
+- Updates every 15 seconds while the tab is visible, and when the user returns to the tab. Supabase Realtime is not used.
+- If the user signs out or stops being a manager, the numbers are removed at the next update.
+
 ## Manager review rules
 
 - Shows every use case, newest first, with who submitted it. The department filter uses the use case's department, not the person's.
@@ -76,6 +87,6 @@ Statuses: **Idea** (default), **Testing**, **In use**, **Rejected**. Only manage
 - Clean, simple, professional: white background, thin dividing lines, one accent colour, generous spacing.
 - Colours, spacing and fonts are CSS variables at the top of `styles.css`. Reuse them; avoid inline styles, except `--share` on chart bars.
 - Accent colour is for actions, links and chart bars. Green, amber and red are only for statuses, always with an icon and a label.
-- Chart bars share one scale across both charts and always show their value.
+- Each chart has its own scale, starting at zero. Bars always show their value, and the unit is stated under the chart title.
 - Use plain words, sentence case, and the same term everywhere ("use case", "hours saved", "status").
 - Use semantic HTML, label every field, keep focus visible, and make pages work at phone width.

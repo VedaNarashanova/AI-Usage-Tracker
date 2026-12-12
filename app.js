@@ -21,9 +21,9 @@ function el(tag, attributes = {}, ...children) {
   return node;
 }
 
-const fixed = (hours) => Number(hours).toFixed(1);
+// Up to two decimals, without trailing zeros: 2.5, 3.25, 4.
+const formatNumber = (value) => String(Number(Number(value).toFixed(2)));
 const plural = (count, one, many) => `${Number(count)} ${Number(count) === 1 ? one : many}`;
-const hoursText = (hours) => plural(Math.round(hours * 10) / 10, 'hour', 'hours');
 
 const STATUSES = {
   'Idea': ['idea', 'M6 12.5h4M6.5 14.5h3M5.8 10.5a4.5 4.5 0 1 1 4.4 0v2H5.8z'],
@@ -116,58 +116,112 @@ function startLogin() {
   });
 }
 
-// Overview -------------------------------------------------------------
+// Overview (managers only) ---------------------------------------------
+// Follow .claude/skills/dashboard-development/SKILL.md when changing this.
 
-async function startOverview(profile) {
-  const data = await run(db.rpc('get_overview'));
-  const sumBy = (key) => {
-    const totals = new Map();
-    for (const cell of data.cells) totals.set(cell[key], (totals.get(cell[key]) || 0) + Number(cell.hours));
-    return [...totals].sort((a, b) => b[1] - a[1]);
-  };
-  const tools = sumBy('tool');
-  const departments = sumBy('department');
-  const total = tools.reduce((sum, [, hours]) => sum + hours, 0);
+const REFRESH_MS = 15000;
 
-  $('#total').textContent = hoursText(total);
-  $('#summary').textContent = data.entries
-    ? `From ${plural(data.entries, 'approved entry', 'approved entries')} by ${plural(data.people, 'person', 'people')}.`
-      + (total >= 60 ? ` That is about the same as ${fixed(total / 40)} people working full time.` : '')
-    : 'Hours appear here once a manager approves the first entry.';
+async function countUseCases(status) {
+  const { count, error } = await db.from('use_cases').select('id', { count: 'exact', head: true }).eq('status', status);
+  if (error) throw error;
+  return [status, count];
+}
 
-  if (data.waiting) {
-    $('#pending').append(`${plural(data.waiting, 'entry is', 'entries are')} waiting for review, worth ${hoursText(data.waiting_hours)} a week. `);
-    if (profile.role === 'manager') $('#pending').append(el('a', { href: 'review.html' }, 'Review entries'));
-    $('#pending').hidden = false;
-  }
-  if (!data.entries) return;
+// Adds up one column of the company totals per tool or department, largest first.
+function sumBy(totals, key, column) {
+  const sums = new Map();
+  for (const row of totals) sums.set(row[key], (sums.get(row[key]) || 0) + Number(row[column]));
+  return [...sums].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
 
-  // Both charts share one scale, so their bars can be compared.
-  const max = Math.max(tools[0][1], departments[0][1]);
-  const bars = (rows) => rows.map(([name, hours]) => {
+// Bars for [name, value] pairs. The longest bar is the largest value.
+function bars(rows, unit) {
+  const max = Math.max(...rows.map(([, value]) => value));
+  return rows.map(([name, value]) => {
     const bar = el('span', { class: 'bar' });
-    bar.style.setProperty('--share', hours / max);
+    bar.style.setProperty('--share', max ? value / max : 0);
     return el('li', {}, el('span', {}, name),
-      el('span', { class: 'bar-track' }, bar, el('span', { class: 'bar-value' }, `${fixed(hours)} h`)));
+      el('span', { class: 'bar-track' }, bar, el('span', { class: 'bar-value' }, `${formatNumber(value)}${unit}`)));
   });
-  $('#by-tool').replaceChildren(...bars(tools));
-  $('#by-department').replaceChildren(...bars(departments));
+}
 
-  const number = (text, extra = '') => el('td', { class: `num ${extra}` }, text);
+function renderOverview(totals, statusCounts) {
+  const departments = sumBy(totals, 'department', 'hours_saved_per_week');
+  const toolCounts = sumBy(totals, 'ai_tool', 'use_case_count');
+  const total = departments.reduce((sum, [, hours]) => sum + hours, 0);
+
+  $('#cards').replaceChildren(
+    el('li', { class: 'card card-main' },
+      el('p', { class: 'card-value' }, formatNumber(total)),
+      el('p', {}, `${total === 1 ? 'hour' : 'hours'} saved per week`),
+      el('p', { class: 'soft small' }, 'Counts only use cases in use')),
+    ...statusCounts.map(([status, count]) => el('li', { class: 'card' },
+      statusLabel(status),
+      el('p', { class: 'card-value' }, String(count)),
+      el('p', { class: 'soft small' }, count === 1 ? 'use case' : 'use cases'))));
+
+  $('#no-results').hidden = totals.length > 0;
+  $('#results').hidden = !totals.length;
+  if (!totals.length) return;
+
+  $('#by-department').replaceChildren(...bars(departments, ' h'));
+  $('#by-tool').replaceChildren(...bars(toolCounts, ''));
+
+  const toolHours = sumBy(totals, 'ai_tool', 'hours_saved_per_week');
+  const number = (text, style = '') => el('td', { class: `num ${style}` }, text);
   $('#matrix-head').replaceChildren(
     el('th', { scope: 'col' }, 'Department'),
-    ...tools.map(([tool]) => el('th', { scope: 'col', class: 'num' }, tool)),
+    ...toolHours.map(([tool]) => el('th', { scope: 'col', class: 'num' }, tool)),
     el('th', { scope: 'col', class: 'num' }, 'Total'));
   $('#matrix-body').replaceChildren(...departments.map(([department, hours]) => el('tr', {},
     el('th', { scope: 'row' }, department),
-    ...tools.map(([tool]) => {
-      const cell = data.cells.find((c) => c.department === department && c.tool === tool);
-      return number(cell ? fixed(cell.hours) : '–');
+    ...toolHours.map(([tool]) => {
+      const cell = totals.find((row) => row.department === department && row.ai_tool === tool);
+      return number(cell ? formatNumber(cell.hours_saved_per_week) : '–');
     }),
-    number(fixed(hours), 'total'))));
+    number(formatNumber(hours), 'total'))));
   $('#matrix-foot').replaceChildren(el('th', { scope: 'row' }, 'Total'),
-    ...tools.map(([, hours]) => number(fixed(hours))), number(fixed(total)));
-  $('#results').hidden = false;
+    ...toolHours.map(([, hours]) => number(formatNumber(hours))), number(formatNumber(total)));
+}
+
+async function startOverview() {
+  let shown = '';
+  let loading = false;
+
+  async function load() {
+    const [totals, statusCounts] = await Promise.all([
+      run(db.rpc('get_company_totals')),
+      Promise.all(Object.keys(STATUSES).map(countUseCases)),
+    ]);
+    const latest = JSON.stringify([totals, statusCounts]);
+    if (latest !== shown) renderOverview(totals, statusCounts);
+    shown = latest;
+    $('#updated').textContent = `Updated at ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.`;
+  }
+
+  async function refresh() {
+    if (document.hidden || loading) return;
+    loading = true;
+    try {
+      await load();
+      showMessage('');
+    } catch (error) {
+      // P0001: no longer a manager. 42501: signed out. Remove the numbers and start again.
+      if (['P0001', '42501'].includes(error.code)) {
+        $('#content').hidden = true;
+        location.reload();
+        return;
+      }
+      const text = 'Couldn’t update the numbers. Trying again soon.';
+      if ($('#message').textContent !== text) showMessage(text);
+    } finally {
+      loading = false;
+    }
+  }
+
+  await load();
+  setInterval(refresh, REFRESH_MS);
+  document.addEventListener('visibilitychange', refresh);
 }
 
 // Use cases ------------------------------------------------------------
@@ -195,7 +249,7 @@ function useCaseItem(useCase, ...buttons) {
         ? el('p', { class: 'comment user-text' }, el('strong', {}, 'Manager’s comment: '), useCase.manager_comment)
         : null),
     el('p', { class: 'queue-hours' },
-      el('strong', {}, String(Number(Number(useCase.hours_saved_per_week).toFixed(2)))), ' ',
+      el('strong', {}, formatNumber(useCase.hours_saved_per_week)), ' ',
       el('span', { class: 'soft small' }, Number(useCase.hours_saved_per_week) === 1 ? 'hour per week' : 'hours per week')),
     el('div', { class: 'queue-actions' }, ...buttons));
 }
@@ -458,13 +512,7 @@ async function start() {
   $('#user-detail').textContent = `, ${isManager ? 'manager' : department}`;
   document.querySelectorAll('[data-manager]').forEach((link) => { link.hidden = !isManager; });
 
-  if (page === 'overview') {
-    // Temporary: startOverview still uses the old tables, so it is not run until
-    // the analytics dashboard is updated for the new database.
-    showMessage('This page isn’t connected to the new database yet.', 'success');
-    return;
-  }
-  await { 'use-cases': startUseCases, review: startReview }[page](profile);
+  await { overview: startOverview, 'use-cases': startUseCases, review: startReview }[page](profile);
   $('#content').hidden = false;
 }
 
