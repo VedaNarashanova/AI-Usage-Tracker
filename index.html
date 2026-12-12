@@ -25,31 +25,30 @@
     <p class="message" id="message" role="alert" hidden></p>
     <p class="soft" id="loading">Loading…</p>
     <div id="content" hidden>
-      <div class="headline">
-        <div>
-          <h1><strong id="total"></strong> saved by AI every week</h1>
-          <p class="page-intro" id="summary"></p>
-        </div>
-        <p class="pending-note" id="pending" hidden></p>
-      </div>
+      <h1>Overview</h1>
+      <p class="page-intro">How much time AI saves the company. <span id="updated"></span></p>
+
+      <ul class="cards" id="cards" aria-label="Summary"></ul>
+
+      <p class="empty" id="no-results" hidden>No use cases are in use yet. Hours saved appear here once a use case has the status “In use”. <a href="review.html">Review use cases</a></p>
 
       <div id="results" hidden>
-        <section class="charts" aria-label="Hours saved per week">
+        <section class="charts">
           <div>
-            <h2>By tool</h2>
-            <p class="section-note">Hours saved per week</p>
-            <ul class="bars" id="by-tool"></ul>
+            <h2 id="department-title">Hours saved by department</h2>
+            <p class="section-note">Hours per week, use cases in use</p>
+            <ul class="bars" id="by-department" aria-labelledby="department-title"></ul>
           </div>
           <div>
-            <h2>By department</h2>
-            <p class="section-note">Hours saved per week</p>
-            <ul class="bars" id="by-department"></ul>
+            <h2 id="tool-title">Most used AI tools</h2>
+            <p class="section-note">Number of use cases in use</p>
+            <ul class="bars" id="by-tool" aria-labelledby="tool-title"></ul>
           </div>
         </section>
 
         <section>
-          <h2 id="matrix-title">Which departments use which tools</h2>
-          <p class="section-note">Hours saved per week, approved entries only</p>
+          <h2 id="matrix-title">Hours saved by department and tool</h2>
+          <p class="section-note">Hours per week, use cases in use</p>
           <div class="table-scroll" tabindex="0" role="region" aria-labelledby="matrix-title">
             <table class="matrix">
               <thead><tr id="matrix-head"></tr></thead>

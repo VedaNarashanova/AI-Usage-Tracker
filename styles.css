@@ -48,7 +48,7 @@ a:hover { color: var(--accent-dark); }
 
 .wrap { width: 100%; max-width: 1080px; margin-inline: auto; padding-inline: var(--s4); }
 main.wrap { padding-block: var(--s5) var(--s6); }
-* + section, .headline + div { margin-top: var(--s6); }
+* + section { margin-top: var(--s6); }
 .soft { color: var(--ink-soft); }
 .small { font-size: 0.875rem; }
 .page-intro { margin-top: var(--s2); max-width: 60ch; color: var(--ink-soft); }
@@ -73,18 +73,19 @@ main.wrap { padding-block: var(--s5) var(--s6); }
 .user { margin-left: auto; font-size: 0.875rem; color: var(--ink-soft); }
 .user strong { color: var(--ink); font-weight: 600; }
 
-/* Overview headline */
-.headline { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s4) var(--s5); }
-.headline h1 { font-weight: 400; font-size: 1.25rem; letter-spacing: 0; }
-.headline h1 strong { display: block; font-size: clamp(3rem, 9vw, 4.5rem); line-height: 1.05; font-weight: 600; letter-spacing: -0.03em; }
-.pending-note { max-width: 320px; padding: var(--s3); background: var(--surface-soft); border-radius: var(--radius); }
+/* Overview cards */
+.cards { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: var(--s3); margin-block: var(--s5) var(--s6); padding: 0; list-style: none; }
+.card { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--radius); }
+.card-value { margin-top: var(--s2); font-size: 2rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; }
+.card-main { background: var(--surface-soft); border-color: var(--surface-soft); }
+.card-main .card-value { margin-top: 0; font-size: 3.5rem; line-height: 1.1; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 
 /* Bar charts */
 .charts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5) var(--s6); }
 .bars { margin-top: var(--s4); padding: 0; list-style: none; display: grid; gap: var(--s3); }
 .bars li { display: grid; grid-template-columns: 9.5rem 1fr; align-items: center; gap: var(--s3); }
 .bar-track { display: flex; align-items: center; gap: var(--s2); padding-right: 3.5rem; border-left: 1px solid var(--line-strong); }
-/* --share is set by app.js: hours divided by the longest bar in either chart. */
+/* --share is set by app.js: the value divided by the largest value in the chart. */
 .bar { flex: none; width: calc(var(--share) * 100%); height: 20px; background: var(--accent); border-radius: 0 4px 4px 0; }
 .bar-value { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
@@ -197,6 +198,9 @@ tfoot th, tfoot td { font-weight: 600; border-bottom: 0; border-top: 1px solid v
 
 @media (max-width: 800px) {
   .charts { grid-template-columns: 1fr; }
+  .cards { grid-template-columns: 1fr 1fr; }
+  .card { padding-inline: var(--s3); }
+  .card-main { grid-column: 1 / -1; }
   .queue > li { grid-template-columns: minmax(0, 1fr) auto; }
   .queue-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
