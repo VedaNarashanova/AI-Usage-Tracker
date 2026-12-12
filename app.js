@@ -26,16 +26,17 @@ const plural = (count, one, many) => `${Number(count)} ${Number(count) === 1 ? o
 const hoursText = (hours) => plural(Math.round(hours * 10) / 10, 'hour', 'hours');
 
 const STATUSES = {
-  approved: ['Approved', 'M3 8.5l3.5 3.5L13 4.5'],
-  waiting: ['Waiting', 'M8 4v4l2.5 2M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13z'],
-  returned: ['Sent back', 'M6 3L2.5 6.5L6 10M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7'],
+  'Idea': ['idea', 'M6 12.5h4M6.5 14.5h3M5.8 10.5a4.5 4.5 0 1 1 4.4 0v2H5.8z'],
+  'Testing': ['testing', 'M6 2h4M7 2v4.5L3.5 13.5h9L9 6.5V2'],
+  'In use': ['in-use', 'M3 8.5l3.5 3.5L13 4.5'],
+  'Rejected': ['rejected', 'M4 4l8 8M12 4l-8 8'],
 };
 
 function statusLabel(status) {
-  const [name, path] = STATUSES[status];
-  const label = el('span', { class: `status status-${status}` });
+  const [style, path] = STATUSES[status];
+  const label = el('span', { class: `status status-${style}` });
   label.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
-  label.append(name);
+  label.append(status);
   return label;
 }
 
@@ -43,6 +44,7 @@ function showMessage(text, kind = 'error', box = $('#message')) {
   box.textContent = text;
   box.className = `message message-${kind}`;
   box.hidden = !text;
+  if (text) box.scrollIntoView({ block: 'nearest' });
 }
 
 function errorText(error) {
@@ -168,71 +170,144 @@ async function startOverview(profile) {
   $('#results').hidden = false;
 }
 
-// Log AI use -----------------------------------------------------------
+// My use cases ---------------------------------------------------------
 
-async function startLog(profile) {
-  const form = $('#entry-form');
+const USE_CASE_FIELDS = ['title', 'problem', 'ai_tool', 'department_id', 'hours_saved_per_week'];
+
+// Returns the message for a field, or '' if its value is fine.
+function fieldError(input) {
+  const value = input.value.trim();
+  if (input.name === 'hours_saved_per_week') {
+    if (input.validity.badInput) return 'Enter a number, such as 2.5.';
+    if (value === '') return 'Enter the hours saved per week.';
+    if (Number(value) < 0) return 'Hours can’t be less than 0.';
+    if (Number(value) > 168) return 'A week has only 168 hours.';
+    return '';
+  }
+  if (value) return '';
+  return {
+    title: 'Enter a title.',
+    problem: 'Describe the problem it solves.',
+    ai_tool: 'Choose a tool.',
+    department_id: 'Choose a department.',
+  }[input.name];
+}
+
+async function startUseCases(profile) {
+  const form = $('#use-case-form');
+  const dialog = $('#use-case-dialog');
+  const deleteDialog = $('#delete-dialog');
+  const inputs = USE_CASE_FIELDS.map((name) => form.elements[name]);
   let editing = null;
+  let deleting = null;
 
-  function setEditing(entry) {
-    editing = entry;
+  function showFieldError(input, text) {
+    const box = $(`#${input.name}-error`);
+    box.textContent = text;
+    box.hidden = !text;
+    if (text) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+
+  function openForm(useCase = null) {
+    editing = useCase;
     form.reset();
-    if (entry) {
-      for (const field of ['task', 'tool', 'hours', 'estimate']) form.elements[field].value = entry[field];
-    }
-    $('#form-title').textContent = entry ? 'Change your entry' : 'Log a way you use AI';
-    $('#submit-entry').textContent = entry ? 'Submit again' : 'Submit for review';
-    $('#cancel-edit').hidden = !entry;
-    $('#edit-note').textContent = entry ? `Manager’s note: ${entry.manager_note}` : '';
-    $('#edit-note').hidden = !entry;
+    inputs.forEach((input) => {
+      showFieldError(input, '');
+      if (useCase) input.value = useCase[input.name];
+    });
+    if (!useCase) form.elements.department_id.value = profile.department_id || '';
+    $('#use-case-title').textContent = useCase ? 'Edit use case' : 'Add use case';
+    $('#save-use-case').textContent = useCase ? 'Save changes' : 'Add use case';
+    showMessage('', 'error', $('#use-case-message'));
+    dialog.showModal();
   }
 
-  async function loadEntries() {
-    const entries = await run(db.from('entries').select('*').eq('person_id', profile.id).order('created_at', { ascending: false }));
-    const approved = entries.filter((e) => e.status === 'approved').reduce((sum, e) => sum + Number(e.hours), 0);
-    $('#entries-summary').textContent = entries.length
-      ? `Your approved entries save ${hoursText(approved)} a week.`
-      : 'You haven’t logged anything yet. Your entries will appear here.';
-    $('#entries-table').hidden = !entries.length;
-    $('#entries-body').replaceChildren(...entries.map((entry) => {
-      const task = el('td', {}, entry.task);
-      if (entry.status === 'returned') {
-        task.append(el('p', { class: 'manager-note' }, `Manager’s note: ${entry.manager_note}`),
-          el('button', {
-            class: 'link-button', type: 'button', 'aria-label': `Change and resubmit: ${entry.task}`,
-            onclick: () => { showMessage(''); setEditing(entry); scrollTo(0, 0); form.elements.task.focus(); },
-          }, 'Change and resubmit'));
-      }
-      return el('tr', {}, task, el('td', { class: 'nowrap' }, entry.tool),
-        el('td', { class: 'num' }, fixed(entry.hours)), el('td', {}, statusLabel(entry.status)));
-    }));
+  function openDelete(useCase) {
+    deleting = useCase;
+    $('#delete-name').textContent = useCase.title;
+    showMessage('', 'error', $('#delete-message'));
+    deleteDialog.showModal();
   }
 
-  $('#cancel-edit').addEventListener('click', () => { showMessage(''); setEditing(null); });
+  function listItem(useCase) {
+    const added = new Date(useCase.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return el('li', {},
+      el('div', {},
+        el('div', { class: 'title-line' }, el('h2', { class: 'item-title' }, useCase.title), statusLabel(useCase.status)),
+        el('p', { class: 'soft' }, `${useCase.ai_tool === 'Other' ? 'Other tool' : useCase.ai_tool}, ${useCase.department.name}. Added ${added}.`),
+        el('p', { class: 'queue-estimate user-text' }, useCase.problem),
+        useCase.manager_comment
+          ? el('p', { class: 'comment user-text' }, el('strong', {}, 'Manager’s comment: '), useCase.manager_comment)
+          : null),
+      el('p', { class: 'queue-hours' },
+        el('strong', {}, String(Number(Number(useCase.hours_saved_per_week).toFixed(2)))), ' ',
+        el('span', { class: 'soft small' }, 'hours per week')),
+      el('div', { class: 'queue-actions' },
+        el('button', { class: 'button button-secondary', type: 'button', 'aria-label': `Edit: ${useCase.title}`, onclick: () => openForm(useCase) }, 'Edit'),
+        el('button', { class: 'button button-secondary', type: 'button', 'aria-label': `Delete: ${useCase.title}`, onclick: () => openDelete(useCase) }, 'Delete')));
+  }
+
+  async function load() {
+    // Managers are allowed to read everyone's use cases, so always filter by owner here.
+    const useCases = await run(db.from('use_cases')
+      .select('id, title, problem, ai_tool, department_id, hours_saved_per_week, status, manager_comment, created_at, department:departments!use_cases_department_id_fkey(name)')
+      .eq('user_id', profile.id)
+      .order('created_at', { ascending: false }));
+    $('#empty').hidden = useCases.length > 0;
+    $('#use-cases').hidden = !useCases.length;
+    $('#use-cases').replaceChildren(...useCases.map(listItem));
+  }
+
+  // Reports success only if a row really changed. It may have been deleted in another tab.
+  async function changeOne(request) {
+    const rows = await run(request.select('id'));
+    if (!rows.length) throw new Error('This use case no longer exists. Reload the page to see the latest list.');
+  }
+
+  inputs.forEach((input) => input.addEventListener('input', () => showFieldError(input, '')));
+  $('#add-use-case').addEventListener('click', () => openForm());
+  $('#cancel-use-case').addEventListener('click', () => dialog.close());
+  $('#cancel-delete').addEventListener('click', () => deleteDialog.close());
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    withButton($('#submit-entry'), async () => {
-      const entry = {
-        task: form.elements.task.value.trim(),
-        tool: form.elements.tool.value,
-        hours: Number(form.elements.hours.value),
-        estimate: form.elements.estimate.value.trim(),
-      };
-      if (!entry.task || !entry.estimate) throw new Error('Fill in the task and how you worked out the time.');
-      if (editing) {
-        await run(db.rpc('resubmit_entry', {
-          entry_id: editing.id, new_task: entry.task, new_tool: entry.tool, new_hours: entry.hours, new_estimate: entry.estimate,
-        }));
-      } else {
-        await run(db.from('entries').insert(entry));
-      }
-      setEditing(null);
-      showMessage('Submitted. Your manager will review it.', 'success');
-      await loadEntries();
-    });
+    inputs.forEach((input) => showFieldError(input, fieldError(input)));
+    const firstInvalid = inputs.find((input) => input.hasAttribute('aria-invalid'));
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return;
+    }
+    withButton($('#save-use-case'), async () => {
+      const values = Object.fromEntries(inputs.map((input) => [input.name, input.value.trim()]));
+      values.hours_saved_per_week = Number(values.hours_saved_per_week);
+      if (editing) await changeOne(db.from('use_cases').update(values).eq('id', editing.id));
+      else await run(db.from('use_cases').insert(values));
+      dialog.close();
+      showMessage(editing ? 'Your changes were saved.' : 'Use case added.', 'success');
+      await refresh();
+    }, $('#use-case-message'));
   });
 
-  await loadEntries();
+  $('#confirm-delete').addEventListener('click', () => withButton($('#confirm-delete'), async () => {
+    await changeOne(db.from('use_cases').delete().eq('id', deleting.id));
+    deleteDialog.close();
+    showMessage('Use case deleted.', 'success');
+    await refresh();
+  }, $('#delete-message')));
+
+  // After a successful save, a failed reload must be shown on the page, not in the closed dialog.
+  async function refresh() {
+    try {
+      await load();
+    } catch {
+      showMessage('Saved, but the list couldn’t be updated. Reload the page.');
+    }
+  }
+
+  const departments = await run(db.from('departments').select('id, name').order('name'));
+  form.elements.department_id.append(...departments.map(({ id, name }) => el('option', { value: id }, name)));
+  await load();
 }
 
 // Review ---------------------------------------------------------------
@@ -332,20 +407,30 @@ async function start() {
   }));
 
   const profile = await run(db.from('profiles')
-    .select('id, full_name, role, department:departments!profiles_department_id_fkey(name)')
+    .select('id, full_name, role, department_id, department:departments!profiles_department_id_fkey(name)')
     .eq('id', session.user.id).maybeSingle());
   if (!profile) {
     throw new Error('Your account has no profile. It may have been created before the database was set up. Delete the user in Supabase, then create the account again.');
   }
-  const name = profile.full_name || session.user.email;
-  const department = profile.department?.name || 'no department';
-  $('#user-name').textContent = name;
-  $('#user-detail').textContent = `, ${profile.role === 'manager' ? 'manager' : department}`;
-  $('#nav-review').hidden = profile.role !== 'manager';
+  const isManager = profile.role === 'manager';
+  if (page !== 'use-cases' && !isManager) {
+    location.replace('use-cases.html');
+    return;
+  }
 
-  // Temporary: startOverview, startLog and startReview still use the old tables,
-  // so they are not run until each page is updated for the new database.
-  showMessage(`You’re signed in as ${name}. Department: ${department}. Role: ${profile.role}. This page isn’t connected to the new database yet.`, 'success');
+  const department = profile.department?.name || 'no department';
+  $('#user-name').textContent = profile.full_name || session.user.email;
+  $('#user-detail').textContent = `, ${isManager ? 'manager' : department}`;
+  document.querySelectorAll('[data-manager]').forEach((link) => { link.hidden = !isManager; });
+
+  if (page === 'use-cases') {
+    await startUseCases(profile);
+    $('#content').hidden = false;
+  } else {
+    // Temporary: startOverview and startReview still use the old tables, so they
+    // are not run until the manager pages are updated for the new database.
+    showMessage('This page isn’t connected to the new database yet.', 'success');
+  }
 }
 
 // Going back after signing out must not show the old page from the browser's memory.

@@ -9,7 +9,7 @@ Plain HTML, CSS and JavaScript in the browser, with Supabase for sign-in and dat
 - GitHub: https://github.com/VedaNarashanova/AI-Usage-Tracker
 - Supabase project ID: `xpgipdvnleyvjumlnesl`
 
-**The frontend is only partly updated.** Sign-up, sign-in and sign-out use the new database. The Overview, Log AI use and Review pages are switched off in `start()` in `app.js`, because their code still uses the old design (`entries` table, `review_entry`, `resubmit_entry`, `get_overview`, old tool, department and status names). Update each page to match the migration, then switch it back on.
+**The manager pages are not updated yet.** Authentication and the employee dashboard (`use-cases.html`) use the new database. `index.html` and `review.html` are switched off in `start()` in `app.js`, because `startOverview` and `startReview` still use the old design (`entries` table, `get_overview`, `review_entry`). Rewrite each one to match the migration, then switch it back on.
 
 ## Users
 
@@ -21,8 +21,8 @@ Plain HTML, CSS and JavaScript in the browser, with Supabase for sign-in and dat
 | File | Purpose |
 |---|---|
 | `index.html` | Dashboard (managers only): total hours saved per week, by tool and by department |
-| `log.html` | Employee: form to log an AI use, and a list of their entries |
-| `review.html` | Manager: entries waiting for review, and recent decisions |
+| `use-cases.html` | Employee dashboard: the user's own use cases, newest first, with add, edit and delete |
+| `review.html` | Manager: review use cases |
 | `login.html` | Sign in or create an account |
 | `app.js` | All behaviour, one `start…` function per page, chosen by `data-page` on `<body>` |
 | `styles.css` | All styling, shared by every page |
@@ -49,6 +49,14 @@ Statuses: **Idea** (default), **Testing**, **In use**, **Rejected**. Only manage
 
 **Only use cases that are "In use" count** towards hours saved.
 
+## Employee dashboard rules
+
+- Employees land here after signing in and are sent here from manager pages. Managers can use it for their own use cases.
+- Always filter by `user_id`: managers are allowed to read everyone's rows.
+- Title, problem, tool, department and hours are required. The form checks them and shows errors next to each field; the database enforces them too.
+- The form limits hours to 0–168 and the length of text. The database only requires hours of 0 or more.
+- Status and manager comment are shown but never sent. The database refuses them.
+
 ## Assumptions to confirm
 
 - Managers can review their own use cases.
@@ -61,5 +69,5 @@ Statuses: **Idea** (default), **Testing**, **In use**, **Rejected**. Only manage
 - Colours, spacing and fonts are CSS variables at the top of `styles.css`. Reuse them; avoid inline styles, except `--share` on chart bars.
 - Accent colour is for actions, links and chart bars. Green, amber and red are only for statuses, always with an icon and a label.
 - Chart bars share one scale across both charts and always show their value.
-- Use plain words, sentence case, and the same term everywhere ("hours saved", "entry", "send back").
+- Use plain words, sentence case, and the same term everywhere ("use case", "hours saved", "status").
 - Use semantic HTML, label every field, keep focus visible, and make pages work at phone width.
