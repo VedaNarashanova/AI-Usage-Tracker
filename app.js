@@ -4,6 +4,10 @@
 const SUPABASE_URL = 'https://xpgipdvnleyvjumlnesl.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_HDbU9tqCChm1HqSaLIY30Q_DFIJbQCt';
 
+// Shown to everyone on the sign-in page, so use only a dedicated demo account.
+// The box stays hidden while either value is empty.
+const DEMO_MANAGER = { email: 'admin@brainster', password: '12345678' };
+
 const $ = (selector) => document.querySelector(selector);
 const page = document.body.dataset.page;
 let db;
@@ -82,6 +86,12 @@ async function withButton(button, action, box) {
 function startLogin() {
   const form = $('#login-form');
   let creating = false;
+
+  if (DEMO_MANAGER.email && DEMO_MANAGER.password) {
+    $('#demo-email').textContent = DEMO_MANAGER.email;
+    $('#demo-password').textContent = DEMO_MANAGER.password;
+    $('#demo').hidden = false;
+  }
 
   $('#switch-mode').addEventListener('click', () => {
     creating = !creating;
