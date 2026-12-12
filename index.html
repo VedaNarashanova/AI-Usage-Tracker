@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview – AI Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script defer src="app.js"></script>
+</head>
+<body data-page="overview">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">AI Tracker</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html" aria-current="page">Overview</a>
+        <a href="log.html">Log AI use</a>
+        <a id="nav-review" href="review.html" hidden>Review</a>
+      </nav>
+      <p class="user"><strong id="user-name"></strong><span id="user-detail"></span> <button class="link-button" id="sign-out" type="button" hidden>Sign out</button></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="message" id="message" role="alert" hidden></p>
+    <p class="soft" id="loading">Loading…</p>
+    <div id="content" hidden>
+      <div class="headline">
+        <div>
+          <h1><strong id="total"></strong> saved by AI every week</h1>
+          <p class="page-intro" id="summary"></p>
+        </div>
+        <p class="pending-note" id="pending" hidden></p>
+      </div>
+
+      <div id="results" hidden>
+        <section class="charts" aria-label="Hours saved per week">
+          <div>
+            <h2>By tool</h2>
+            <p class="section-note">Hours saved per week</p>
+            <ul class="bars" id="by-tool"></ul>
+          </div>
+          <div>
+            <h2>By department</h2>
+            <p class="section-note">Hours saved per week</p>
+            <ul class="bars" id="by-department"></ul>
+          </div>
+        </section>
+
+        <section>
+          <h2 id="matrix-title">Which departments use which tools</h2>
+          <p class="section-note">Hours saved per week, approved entries only</p>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="matrix-title">
+            <table class="matrix">
+              <thead><tr id="matrix-head"></tr></thead>
+              <tbody id="matrix-body"></tbody>
+              <tfoot><tr id="matrix-foot"></tr></tfoot>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

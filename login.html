@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in – AI Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script defer src="app.js"></script>
+</head>
+<body data-page="login">
+  <header class="site-header">
+    <div class="wrap"><span class="brand">AI Tracker</span></div>
+  </header>
+
+  <main class="wrap narrow">
+    <h1 id="login-title">Sign in</h1>
+    <p class="page-intro">Log how you use AI at work and see the time it saves.</p>
+    <p class="message" id="message" role="alert" hidden></p>
+
+    <form class="form" id="login-form">
+      <fieldset class="form-group" id="signup-fields" hidden disabled>
+        <div class="field">
+          <label for="full-name">Full name</label>
+          <input id="full-name" type="text" autocomplete="name" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="department">Department</label>
+          <select id="department" required>
+            <option value="">Choose a department</option>
+            <option>Customer support</option>
+            <option>Engineering</option>
+            <option>Finance</option>
+            <option>Marketing</option>
+            <option>People</option>
+            <option>Sales</option>
+          </select>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <p class="hint" id="password-hint" hidden>At least 8 characters</p>
+        <input id="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="form-actions">
+        <button class="button" id="login-submit" type="submit">Sign in</button>
+        <button class="link-button" id="switch-mode" type="button">Create an account</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

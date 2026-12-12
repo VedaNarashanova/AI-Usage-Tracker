@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log AI use – AI Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script defer src="app.js"></script>
+</head>
+<body data-page="log">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">AI Tracker</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html">Overview</a>
+        <a href="log.html" aria-current="page">Log AI use</a>
+        <a id="nav-review" href="review.html" hidden>Review</a>
+      </nav>
+      <p class="user"><strong id="user-name"></strong><span id="user-detail"></span> <button class="link-button" id="sign-out" type="button" hidden>Sign out</button></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="message" id="message" role="alert" hidden></p>
+    <p class="soft" id="loading">Loading…</p>
+    <div id="content" hidden>
+      <h1 id="form-title">Log a way you use AI</h1>
+      <p class="page-intro">Add one entry for each task AI regularly helps you with. Your manager reviews it before the hours count.</p>
+
+      <p class="edit-note" id="edit-note" hidden></p>
+
+      <form class="form" id="entry-form">
+        <div class="field">
+          <label for="task">What do you use AI for?</label>
+          <p class="hint" id="task-hint">For example, “Summarising meeting notes for the team”</p>
+          <input id="task" name="task" type="text" maxlength="200" required aria-describedby="task-hint">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="tool">Which tool?</label>
+            <select id="tool" name="tool" required>
+              <option value="">Choose a tool</option>
+              <option>ChatGPT</option>
+              <option>Claude</option>
+              <option>Microsoft Copilot</option>
+              <option>GitHub Copilot</option>
+              <option>Gemini</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hours">How much time does it save?</label>
+            <div class="with-unit">
+              <input id="hours" name="hours" type="number" required min="0.5" max="40" step="0.5" aria-describedby="hours-unit">
+              <span id="hours-unit">hours per week</span>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="estimate">How did you work that out?</label>
+          <p class="hint" id="estimate-hint">Compare how long the task took before with how long it takes now.</p>
+          <textarea id="estimate" name="estimate" maxlength="1000" required rows="3" aria-describedby="estimate-hint"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="button" id="submit-entry" type="submit">Submit for review</button>
+          <button class="button button-secondary" id="cancel-edit" type="button" hidden>Cancel</button>
+        </div>
+      </form>
+
+      <section>
+        <h2 id="entries-title">Your entries</h2>
+        <p class="section-note" id="entries-summary"></p>
+        <div class="table-scroll" id="entries-table" tabindex="0" role="region" aria-labelledby="entries-title">
+          <table class="entries">
+            <thead>
+              <tr><th scope="col">Task</th><th scope="col">Tool</th><th scope="col" class="num">Hours per week</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody id="entries-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

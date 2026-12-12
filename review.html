@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review – AI Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script defer src="app.js"></script>
+</head>
+<body data-page="review">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">AI Tracker</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html">Overview</a>
+        <a href="log.html">Log AI use</a>
+        <a id="nav-review" href="review.html" aria-current="page" hidden>Review</a>
+      </nav>
+      <p class="user"><strong id="user-name"></strong><span id="user-detail"></span> <button class="link-button" id="sign-out" type="button" hidden>Sign out</button></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="message" id="message" role="alert" hidden></p>
+    <p class="soft" id="loading">Loading…</p>
+    <div id="content" hidden>
+      <h1 id="review-title"></h1>
+      <p class="page-intro" id="review-intro"></p>
+
+      <div id="review-content">
+        <section aria-label="Entries waiting for review">
+          <ul class="queue" id="queue"></ul>
+        </section>
+
+        <section id="recent">
+          <h2 id="recent-title">Recently reviewed</h2>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="recent-title">
+            <table class="entries">
+              <thead>
+                <tr><th scope="col">Task</th><th scope="col">Person</th><th scope="col">Tool</th><th scope="col" class="num">Hours per week</th><th scope="col">Status</th></tr>
+              </thead>
+              <tbody id="recent-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog class="dialog" id="send-back" aria-labelledby="send-back-title">
+    <h2 id="send-back-title">Send back this entry</h2>
+    <p class="soft" id="send-back-task"></p>
+    <p class="message" id="send-back-message" role="alert" hidden></p>
+    <form class="form" id="send-back-form">
+      <div class="field">
+        <label for="note">What should they change?</label>
+        <textarea id="note" rows="3" maxlength="1000" required></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="button" id="confirm-send-back" type="submit">Send back</button>
+        <button class="button button-secondary" id="cancel-send-back" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
