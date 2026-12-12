@@ -25,41 +25,57 @@
     <p class="message" id="message" role="alert" hidden></p>
     <p class="soft" id="loading">Loading…</p>
     <div id="content" hidden>
-      <h1 id="review-title"></h1>
-      <p class="page-intro" id="review-intro"></p>
+      <h1>Review use cases</h1>
+      <p class="page-intro">Every use case employees have added, newest first. Set a status and leave a comment for the person who added it.</p>
 
-      <div id="review-content">
-        <section aria-label="Entries waiting for review">
-          <ul class="queue" id="queue"></ul>
-        </section>
-
-        <section id="recent">
-          <h2 id="recent-title">Recently reviewed</h2>
-          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="recent-title">
-            <table class="entries">
-              <thead>
-                <tr><th scope="col">Task</th><th scope="col">Person</th><th scope="col">Tool</th><th scope="col" class="num">Hours per week</th><th scope="col">Status</th></tr>
-              </thead>
-              <tbody id="recent-body"></tbody>
-            </table>
-          </div>
-        </section>
+      <div class="filters" role="group" aria-label="Filter use cases">
+        <div class="field">
+          <label for="filter-department">Department</label>
+          <select id="filter-department">
+            <option value="">All departments</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filter-status">Status</label>
+          <select id="filter-status">
+            <option value="">All statuses</option>
+            <option>Idea</option>
+            <option>Testing</option>
+            <option>In use</option>
+            <option>Rejected</option>
+          </select>
+        </div>
+        <button class="link-button" id="clear-filters" type="button" hidden>Clear filters</button>
       </div>
+
+      <p class="soft" id="review-count" role="status"></p>
+      <ul class="queue" id="review-list"></ul>
     </div>
   </main>
 
-  <dialog class="dialog" id="send-back" aria-labelledby="send-back-title">
-    <h2 id="send-back-title">Send back this entry</h2>
-    <p class="soft" id="send-back-task"></p>
-    <p class="message" id="send-back-message" role="alert" hidden></p>
-    <form class="form" id="send-back-form">
+  <dialog class="dialog" id="review-dialog" aria-labelledby="review-dialog-title">
+    <h2 id="review-dialog-title"></h2>
+    <p class="soft" id="review-details"></p>
+    <p class="queue-estimate user-text" id="review-problem"></p>
+    <p class="message" id="review-message" role="alert" hidden></p>
+    <form class="form" id="review-form">
       <div class="field">
-        <label for="note">What should they change?</label>
-        <textarea id="note" rows="3" maxlength="1000" required></textarea>
+        <label for="review-status">Status</label>
+        <select id="review-status" name="status" required>
+            <option>Idea</option>
+            <option>Testing</option>
+            <option>In use</option>
+            <option>Rejected</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="review-comment">Comment (optional)</label>
+        <p class="hint" id="review-comment-hint">The person who added this use case will see it.</p>
+        <textarea id="review-comment" name="comment" rows="4" maxlength="2000" aria-describedby="review-comment-hint"></textarea>
       </div>
       <div class="form-actions">
-        <button class="button" id="confirm-send-back" type="submit">Send back</button>
-        <button class="button button-secondary" id="cancel-send-back" type="button">Cancel</button>
+        <button class="button" id="save-review" type="submit">Save review</button>
+        <button class="button button-secondary" id="cancel-review" type="button">Cancel</button>
       </div>
     </form>
   </dialog>
