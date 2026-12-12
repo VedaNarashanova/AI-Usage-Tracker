@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My use cases – AI Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script defer src="app.js"></script>
+</head>
+<body data-page="use-cases">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">AI Tracker</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html" data-manager hidden>Overview</a>
+        <a href="use-cases.html" aria-current="page">My use cases</a>
+        <a href="review.html" data-manager hidden>Review</a>
+      </nav>
+      <p class="user"><strong id="user-name"></strong><span id="user-detail"></span> <button class="link-button" id="sign-out" type="button" hidden>Sign out</button></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="message" id="message" role="alert" hidden></p>
+    <p class="soft" id="loading">Loading…</p>
+    <div id="content" hidden>
+      <div class="page-head">
+        <div>
+          <h1>My use cases</h1>
+          <p class="page-intro">The ways you use AI at work, or would like to. A manager reviews each one and sets its status.</p>
+        </div>
+        <button class="button" id="add-use-case" type="button">Add use case</button>
+      </div>
+
+      <p class="empty" id="empty" hidden>You haven’t added any use cases yet. Start with one task that AI helps you with.</p>
+      <ul class="queue" id="use-cases" hidden></ul>
+    </div>
+  </main>
+
+  <dialog class="dialog" id="use-case-dialog" aria-labelledby="use-case-title">
+    <h2 id="use-case-title"></h2>
+    <p class="message" id="use-case-message" role="alert" hidden></p>
+    <form class="form" id="use-case-form" novalidate>
+      <div class="field">
+        <label for="title">Title</label>
+        <p class="hint" id="title-hint">For example, “Summarising meeting notes”</p>
+        <input id="title" name="title" type="text" maxlength="150" required aria-describedby="title-hint title-error">
+        <p class="field-error" id="title-error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="problem">What problem does it solve?</label>
+        <textarea id="problem" name="problem" rows="3" maxlength="2000" required aria-describedby="problem-error"></textarea>
+        <p class="field-error" id="problem-error" hidden></p>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="ai_tool">AI tool</label>
+          <select id="ai_tool" name="ai_tool" required aria-describedby="ai_tool-error">
+            <option value="">Choose a tool</option>
+            <option>ChatGPT</option>
+            <option>Claude</option>
+            <option>Copilot</option>
+            <option>Gemini</option>
+            <option>Other</option>
+          </select>
+          <p class="field-error" id="ai_tool-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="department_id">Department</label>
+          <select id="department_id" name="department_id" required aria-describedby="department_id-error">
+            <option value="">Choose a department</option>
+          </select>
+          <p class="field-error" id="department_id-error" hidden></p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="hours_saved_per_week">Hours saved per week</label>
+        <p class="hint" id="hours-hint">Your best estimate. Enter 0 if it doesn’t save time yet.</p>
+        <input class="short" id="hours_saved_per_week" name="hours_saved_per_week" type="number" min="0" max="168" step="any" required aria-describedby="hours-hint hours_saved_per_week-error">
+        <p class="field-error" id="hours_saved_per_week-error" hidden></p>
+      </div>
+      <div class="form-actions">
+        <button class="button" id="save-use-case" type="submit">Save</button>
+        <button class="button button-secondary" id="cancel-use-case" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="delete-dialog" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete this use case?</h2>
+    <p class="section-note"><strong id="delete-name"></strong> will be deleted permanently.</p>
+    <p class="message" id="delete-message" role="alert" hidden></p>
+    <div class="form-actions dialog-actions">
+      <button class="button button-danger" id="confirm-delete" type="button">Delete</button>
+      <button class="button button-secondary" id="cancel-delete" type="button">Cancel</button>
+    </div>
+  </dialog>
+</body>
+</html>
