@@ -28,6 +28,8 @@ Every page uses the Supabase database.
 | `styles.css` | All styling, shared by every page |
 | `supabase/migrations/` | Database schema: tables, access rules and functions, as migration files |
 | `supabase/make-manager.sql` | Makes an existing account a manager |
+| `supabase/seed.sql` | Sample data: 5 made-up employees and 15 use cases. Safe to run twice, and says how to remove it |
+| `.env.example` | Names of the required settings, without values |
 | `.claude/skills/dashboard-development/` | Claude skill. Use it for any work on the dashboard, charts or metrics |
 
 Run locally with `npx serve -l 3000`, then open http://localhost:3000. Port 3000 matches Supabase's default address for email confirmation links.
@@ -37,6 +39,9 @@ Run locally with `npx serve -l 3000`, then open http://localhost:3000. Port 3000
 - The key in `app.js` is the public (publishable) key. Never commit a secret or `service_role` key.
 - The browser is not trusted: every permission must be enforced in the database, not only hidden in the page.
 - RLS is on for every table. `status` and `manager_comment` change only through `review_use_case`, and company totals come from `get_company_totals`. Both are for managers only.
+- `.env` files are ignored by Git. The app has no build step and does not read them: the project URL and public key are set at the top of `app.js`.
+- `DEMO_MANAGER` in `app.js` is shown to everyone on the sign-in page. It is a working manager login, made public on purpose so the assessor can try the manager pages. If that account's password changes, update it here. Empty both values to hide the box, and change the password once the assessment is over.
+- Sample employees use `@sample.example.com` addresses and have no password. Never use real names or data in `seed.sql`.
 - New accounts are always employees. Managers are set with `make-manager.sql`.
 - Show user text with `textContent` (the `el()` helper does this), never `innerHTML`.
 - The lists of tools and departments are set in the migration. The HTML forms must match them.
@@ -89,4 +94,5 @@ Before changing the dashboard, load the `dashboard-development` skill (type `/da
 - Accent colour is for actions, links and chart bars. Green, amber and red are only for statuses, always with an icon and a label.
 - Each chart has its own scale, starting at zero. Bars always show their value, and the unit is stated under the chart title.
 - Use plain words, sentence case, and the same term everywhere ("use case", "hours saved", "status").
+- Every page has the same footer, with a link to the GitHub repository.
 - Use semantic HTML, label every field, keep focus visible, and make pages work at phone width.

@@ -32,6 +32,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   margin: 0;
   background: var(--surface);
   color: var(--ink);
@@ -72,6 +75,10 @@ main.wrap { padding-block: var(--s5) var(--s6); }
 .site-nav a[aria-current] { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
 .user { margin-left: auto; font-size: 0.875rem; color: var(--ink-soft); }
 .user strong { color: var(--ink); font-weight: 600; }
+
+/* Footer: stays at the bottom of short pages */
+main { flex: 1; }
+.site-footer { border-top: 1px solid var(--line); padding-block: var(--s4); font-size: 0.875rem; }
 
 /* Overview cards */
 .cards { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: var(--s3); margin-block: var(--s5) var(--s6); padding: 0; list-style: none; }
@@ -148,6 +155,11 @@ tfoot th, tfoot td { font-weight: 600; border-bottom: 0; border-top: 1px solid v
 
 /* Form */
 .narrow > * { max-width: 420px; }
+.demo { padding: var(--s3) var(--s4); background: var(--surface-soft); border-radius: var(--radius); }
+.demo h2 { font-size: 1.0625rem; }
+.demo dl { display: grid; grid-template-columns: auto 1fr; gap: var(--s1) var(--s3); margin-top: 12px; }
+.demo dt { color: var(--ink-soft); }
+.demo dd { font-weight: 600; overflow-wrap: anywhere; user-select: all; }
 .form-group { display: grid; gap: var(--s4); margin: 0; padding: 0; border: 0; min-width: 0; }
 .form { margin-top: var(--s5); max-width: 600px; display: grid; gap: var(--s4); }
 .field label { display: block; font-weight: 600; }
