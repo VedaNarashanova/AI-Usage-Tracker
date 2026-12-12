@@ -9,22 +9,24 @@ Plain HTML, CSS and JavaScript in the browser, with Supabase for sign-in and dat
 - GitHub: https://github.com/VedaNarashanova/AI-Usage-Tracker
 - Supabase project ID: `xpgipdvnleyvjumlnesl`
 
+**The frontend is behind the database.** The pages and `app.js` still use the old design (`entries` table, `review_entry`, `resubmit_entry`, `get_overview`, old tool, department and status names) and must be updated to match the migration.
+
 ## Users
 
-- **Employee**: logs a way they use AI and sees the status of their own entries.
-- **Manager**: approves entries or sends them back with a note.
+- **Employee**: adds, edits and deletes their own use cases, and sees their status. Cannot see the dashboard or company totals.
+- **Manager**: reads all use cases, sets their status and comment, and sees the dashboard with company totals.
 
 ## Pages
 
 | File | Purpose |
 |---|---|
-| `index.html` | Overview: total hours saved per week, by tool and by department |
+| `index.html` | Dashboard (managers only): total hours saved per week, by tool and by department |
 | `log.html` | Employee: form to log an AI use, and a list of their entries |
 | `review.html` | Manager: entries waiting for review, and recent decisions |
 | `login.html` | Sign in or create an account |
 | `app.js` | All behaviour, one `start…` function per page, chosen by `data-page` on `<body>` |
 | `styles.css` | All styling, shared by every page |
-| `supabase/schema.sql` | Tables, access rules and functions. Run once in the Supabase SQL Editor |
+| `supabase/migrations/` | Database schema: tables, access rules and functions, as migration files |
 | `supabase/make-manager.sql` | Makes an existing account a manager |
 
 Run locally with `npx serve -l 3000`, then open http://localhost:3000. Port 3000 matches Supabase's default address for email confirmation links.
@@ -33,28 +35,25 @@ Run locally with `npx serve -l 3000`, then open http://localhost:3000. Port 3000
 
 - The key in `app.js` is the public (publishable) key. Never commit a secret or `service_role` key.
 - The browser is not trusted: every permission must be enforced in the database, not only hidden in the page.
-- Users cannot update tables directly. Reviewing, resubmitting and company totals go through the functions `review_entry`, `resubmit_entry` and `get_overview`.
+- RLS is on for every table. `status` and `manager_comment` change only through `review_use_case`, and company totals come from `get_company_totals`. Both are for managers only.
 - New accounts are always employees. Managers are set with `make-manager.sql`.
 - Show user text with `textContent` (the `el()` helper does this), never `innerHTML`.
-- The lists of tools and departments exist in both the HTML forms and `schema.sql`. Change both together.
-- After `schema.sql` has been run, make database changes in a new SQL file rather than editing it.
+- The lists of tools and departments are set in the migration. The HTML forms must match them.
+- Once a migration has been run, never edit it. Put changes in a new file in `supabase/migrations/`.
 
 ## How it works
 
-An **entry** is one recurring way a person uses AI. It has a person, department, task, tool, hours saved per week, an explanation of the estimate, and a status.
+A **use case** is one way a person uses AI, or wants to. It has a title, the problem it solves, a tool, a department, hours saved per week, a status and an optional manager comment.
 
-Statuses: **Waiting** (submitted, not reviewed), **Approved**, **Sent back** (the manager left a note; the employee can change it and resubmit).
+Statuses: **Idea** (default), **Testing**, **In use**, **Rejected**. Only managers change the status.
 
-**Only approved entries count** towards the hours saved. The company total is the sum of hours per week across approved entries.
+**Only use cases that are "In use" count** towards hours saved.
 
 ## Assumptions to confirm
 
-- Employees estimate their own hours; the manager checks the estimate.
-- One entry has one tool. Department comes from the employee's profile, not the form.
-- Managers review every department, and can approve their own entries.
-- Everyone signed in can see company totals; only managers see other people's entries.
+- Managers can review their own use cases.
+- Employees can still edit a use case after it has been reviewed.
 - Anyone with the app's address can create an account. Not limited to company emails yet.
-- Not decided: how old entries get refreshed or retired.
 
 ## Design rules
 
