@@ -170,6 +170,36 @@ async function startOverview(profile) {
   $('#results').hidden = false;
 }
 
+// Use cases ------------------------------------------------------------
+
+const USE_CASE_COLUMNS = 'id, title, problem, ai_tool, department_id, hours_saved_per_week, status, manager_comment, created_at, '
+  + 'department:departments!use_cases_department_id_fkey(name)';
+
+// "Claude, IT. Added 12 Dec 2026."
+function useCaseDetails(useCase) {
+  const added = new Date(useCase.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${useCase.ai_tool === 'Other' ? 'Other tool' : useCase.ai_tool}, ${useCase.department.name}. Added ${added}.`;
+}
+
+const submitter = (useCase) => useCase.person?.full_name || 'someone without a name';
+
+// One use case in a list. Shows who submitted it when that was loaded.
+function useCaseItem(useCase, ...buttons) {
+  return el('li', {},
+    el('div', {},
+      el('div', { class: 'title-line' }, el('h2', { class: 'item-title' }, useCase.title), statusLabel(useCase.status)),
+      'person' in useCase ? el('p', {}, `Submitted by ${submitter(useCase)}`) : null,
+      el('p', { class: 'soft' }, useCaseDetails(useCase)),
+      el('p', { class: 'queue-estimate user-text' }, useCase.problem),
+      useCase.manager_comment
+        ? el('p', { class: 'comment user-text' }, el('strong', {}, 'Manager’s comment: '), useCase.manager_comment)
+        : null),
+    el('p', { class: 'queue-hours' },
+      el('strong', {}, String(Number(Number(useCase.hours_saved_per_week).toFixed(2)))), ' ',
+      el('span', { class: 'soft small' }, Number(useCase.hours_saved_per_week) === 1 ? 'hour per week' : 'hours per week')),
+    el('div', { class: 'queue-actions' }, ...buttons));
+}
+
 // My use cases ---------------------------------------------------------
 
 const USE_CASE_FIELDS = ['title', 'problem', 'ai_tool', 'department_id', 'hours_saved_per_week'];
@@ -231,27 +261,15 @@ async function startUseCases(profile) {
   }
 
   function listItem(useCase) {
-    const added = new Date(useCase.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    return el('li', {},
-      el('div', {},
-        el('div', { class: 'title-line' }, el('h2', { class: 'item-title' }, useCase.title), statusLabel(useCase.status)),
-        el('p', { class: 'soft' }, `${useCase.ai_tool === 'Other' ? 'Other tool' : useCase.ai_tool}, ${useCase.department.name}. Added ${added}.`),
-        el('p', { class: 'queue-estimate user-text' }, useCase.problem),
-        useCase.manager_comment
-          ? el('p', { class: 'comment user-text' }, el('strong', {}, 'Manager’s comment: '), useCase.manager_comment)
-          : null),
-      el('p', { class: 'queue-hours' },
-        el('strong', {}, String(Number(Number(useCase.hours_saved_per_week).toFixed(2)))), ' ',
-        el('span', { class: 'soft small' }, 'hours per week')),
-      el('div', { class: 'queue-actions' },
-        el('button', { class: 'button button-secondary', type: 'button', 'aria-label': `Edit: ${useCase.title}`, onclick: () => openForm(useCase) }, 'Edit'),
-        el('button', { class: 'button button-secondary', type: 'button', 'aria-label': `Delete: ${useCase.title}`, onclick: () => openDelete(useCase) }, 'Delete')));
+    return useCaseItem(useCase,
+      el('button', { class: 'button button-secondary', type: 'button', 'aria-label': `Edit: ${useCase.title}`, onclick: () => openForm(useCase) }, 'Edit'),
+      el('button', { class: 'button button-secondary', type: 'button', 'aria-label': `Delete: ${useCase.title}`, onclick: () => openDelete(useCase) }, 'Delete'));
   }
 
   async function load() {
     // Managers are allowed to read everyone's use cases, so always filter by owner here.
     const useCases = await run(db.from('use_cases')
-      .select('id, title, problem, ai_tool, department_id, hours_saved_per_week, status, manager_comment, created_at, department:departments!use_cases_department_id_fkey(name)')
+      .select(USE_CASE_COLUMNS)
       .eq('user_id', profile.id)
       .order('created_at', { ascending: false }));
     $('#empty').hidden = useCases.length > 0;
@@ -310,76 +328,93 @@ async function startUseCases(profile) {
   await load();
 }
 
-// Review ---------------------------------------------------------------
+// Review (managers only) -----------------------------------------------
 
-async function startReview(profile) {
-  if (profile.role !== 'manager') {
-    $('#review-title').textContent = 'Review';
-    $('#review-intro').textContent = 'Only managers can review entries.';
-    $('#review-content').hidden = true;
-    return;
+// Supabase returns at most 1,000 rows per request, so load page by page.
+async function loadAllUseCases() {
+  const pageSize = 1000;
+  const all = [];
+  let rows;
+  do {
+    rows = await run(db.from('use_cases')
+      .select(`${USE_CASE_COLUMNS}, person:profiles!use_cases_user_id_fkey(full_name)`)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(all.length, all.length + pageSize - 1));
+    all.push(...rows);
+  } while (rows.length === pageSize);
+  return all;
+}
+
+async function startReview() {
+  const dialog = $('#review-dialog');
+  const form = $('#review-form');
+  const departmentFilter = $('#filter-department');
+  const statusFilter = $('#filter-status');
+  let useCases = [];
+  let reviewing = null;
+
+  function openReview(useCase) {
+    reviewing = useCase;
+    $('#review-dialog-title').textContent = useCase.title;
+    $('#review-details').textContent = `Submitted by ${submitter(useCase)}. ${useCaseDetails(useCase)}`;
+    $('#review-problem').textContent = useCase.problem;
+    form.elements.status.value = useCase.status;
+    form.elements.comment.value = useCase.manager_comment || '';
+    showMessage('', 'error', $('#review-message'));
+    dialog.showModal();
   }
 
-  const dialog = $('#send-back');
-  const columns = '*, person:profiles!entries_person_id_fkey(full_name, department)';
-  let returning = null;
+  function render() {
+    const department = departmentFilter.value;
+    const status = statusFilter.value;
+    const shown = useCases.filter((useCase) => (!department || useCase.department_id === department)
+      && (!status || useCase.status === status));
 
-  async function decide(entry, decision, note = null) {
-    await run(db.rpc('review_entry', { entry_id: entry.id, decision, note }));
-    await load();
+    $('#clear-filters').hidden = !department && !status;
+    if (!useCases.length) $('#review-count').textContent = 'Nobody has added a use case yet.';
+    else if (!shown.length) $('#review-count').textContent = 'No use cases match these filters.';
+    else if (shown.length === useCases.length) $('#review-count').textContent = plural(shown.length, 'use case', 'use cases');
+    else $('#review-count').textContent = `Showing ${shown.length} of ${plural(useCases.length, 'use case', 'use cases')}`;
+
+    $('#review-list').hidden = !shown.length;
+    $('#review-list').replaceChildren(...shown.map((useCase) => useCaseItem(useCase,
+      el('button', { class: 'button button-secondary', type: 'button', 'aria-label': `Review: ${useCase.title}`, onclick: () => openReview(useCase) }, 'Review'))));
   }
 
-  function queueItem(entry) {
-    const approve = el('button', {
-      class: 'button', type: 'button', 'aria-label': `Approve: ${entry.task}`,
-      onclick: () => withButton(approve, () => decide(entry, 'approved')),
-    }, 'Approve');
-    const sendBack = el('button', {
-      class: 'button button-secondary', type: 'button', 'aria-label': `Send back: ${entry.task}`,
-      onclick: () => {
-        returning = entry;
-        $('#send-back-form').reset();
-        $('#send-back-task').textContent = `${entry.task}, ${entry.person.full_name}`;
-        showMessage('', 'error', $('#send-back-message'));
-        dialog.showModal();
-      },
-    }, 'Send back');
-    return el('li', {},
-      el('div', {}, el('h3', {}, entry.task),
-        el('p', { class: 'soft' }, `${entry.person.full_name}, ${entry.person.department}. Uses ${entry.tool === 'Other' ? 'another tool' : entry.tool}.`),
-        el('p', { class: 'queue-estimate' }, `“${entry.estimate}”`)),
-      el('p', { class: 'queue-hours' }, el('strong', {}, fixed(entry.hours)), ' ', el('span', { class: 'soft small' }, 'hours per week')),
-      el('div', { class: 'queue-actions' }, approve, sendBack));
-  }
+  departmentFilter.addEventListener('change', render);
+  statusFilter.addEventListener('change', render);
+  $('#clear-filters').addEventListener('click', () => {
+    departmentFilter.value = '';
+    statusFilter.value = '';
+    render();
+    departmentFilter.focus();
+  });
+  $('#cancel-review').addEventListener('click', () => dialog.close());
 
-  async function load() {
-    const [waiting, recent] = await Promise.all([
-      run(db.from('entries').select(columns).eq('status', 'waiting').order('created_at')),
-      run(db.from('entries').select(columns).neq('status', 'waiting').order('reviewed_at', { ascending: false }).limit(10)),
-    ]);
-    $('#review-title').textContent = waiting.length ? `${plural(waiting.length, 'entry', 'entries')} to review` : 'Nothing to review';
-    $('#review-intro').textContent = waiting.length
-      ? 'Approve an entry if the time saved looks realistic. Approved hours are added to the company total. If something is unclear, send it back with a note.'
-      : 'New entries appear here when employees submit them.';
-    $('#queue').hidden = !waiting.length;
-    $('#queue').replaceChildren(...waiting.map(queueItem));
-    $('#recent').hidden = !recent.length;
-    $('#recent-body').replaceChildren(...recent.map((entry) => el('tr', {},
-      el('td', {}, entry.task, entry.manager_note ? el('p', { class: 'manager-note' }, `Note: ${entry.manager_note}`) : null),
-      el('td', { class: 'nowrap' }, entry.person.full_name), el('td', { class: 'nowrap' }, entry.tool),
-      el('td', { class: 'num' }, fixed(entry.hours)), el('td', {}, statusLabel(entry.status)))));
-  }
-
-  $('#cancel-send-back').addEventListener('click', () => dialog.close());
-  $('#send-back-form').addEventListener('submit', (event) => {
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
-    withButton($('#confirm-send-back'), async () => {
-      await decide(returning, 'returned', $('#note').value.trim());
+    withButton($('#save-review'), async () => {
+      const status = form.elements.status.value;
+      // The function sets both fields, so always send the comment, even if unchanged.
+      await run(db.rpc('review_use_case', {
+        use_case_id: reviewing.id, new_status: status, new_comment: form.elements.comment.value.trim(),
+      }));
       dialog.close();
-    }, $('#send-back-message'));
+      showMessage(`Review saved. “${reviewing.title}” has the status ${status}.`, 'success');
+      try {
+        useCases = await loadAllUseCases();
+        render();
+      } catch {
+        showMessage('Saved, but the list couldn’t be updated. Reload the page.');
+      }
+    }, $('#review-message'));
   });
 
-  await load();
+  const departments = await run(db.from('departments').select('id, name').order('name'));
+  departmentFilter.append(...departments.map(({ id, name }) => el('option', { value: id }, name)));
+  useCases = await loadAllUseCases();
+  render();
 }
 
 // Start ----------------------------------------------------------------
@@ -423,14 +458,14 @@ async function start() {
   $('#user-detail').textContent = `, ${isManager ? 'manager' : department}`;
   document.querySelectorAll('[data-manager]').forEach((link) => { link.hidden = !isManager; });
 
-  if (page === 'use-cases') {
-    await startUseCases(profile);
-    $('#content').hidden = false;
-  } else {
-    // Temporary: startOverview and startReview still use the old tables, so they
-    // are not run until the manager pages are updated for the new database.
+  if (page === 'overview') {
+    // Temporary: startOverview still uses the old tables, so it is not run until
+    // the analytics dashboard is updated for the new database.
     showMessage('This page isn’t connected to the new database yet.', 'success');
+    return;
   }
+  await { 'use-cases': startUseCases, review: startReview }[page](profile);
+  $('#content').hidden = false;
 }
 
 // Going back after signing out must not show the old page from the browser's memory.

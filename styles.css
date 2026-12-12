@@ -99,9 +99,7 @@ tfoot th, tfoot td { font-weight: 600; border-bottom: 0; border-top: 1px solid v
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .total { font-weight: 600; }
 .matrix { min-width: 760px; table-layout: fixed; }
-.entries .num { padding-right: var(--s5); }
 .nowrap { white-space: nowrap; }
-.manager-note { margin-top: var(--s1); max-width: 52ch; font-size: 0.875rem; color: var(--ink-soft); }
 
 /* Statuses */
 .status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: var(--radius); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
@@ -183,6 +181,11 @@ tfoot th, tfoot td { font-weight: 600; border-bottom: 0; border-top: 1px solid v
 .user-text { white-space: pre-line; overflow-wrap: anywhere; }
 .comment { margin-top: 12px; max-width: 60ch; padding: 12px var(--s3); background: var(--surface-soft); border-radius: var(--radius); }
 
+/* Review filters */
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-block: var(--s5) var(--s4); }
+.filters .field { flex: 0 1 220px; }
+.filters .link-button { min-height: 44px; }
+
 /* Lists of use cases */
 .queue { margin-top: var(--s4); padding: 0; list-style: none; border-top: 1px solid var(--line-strong); }
 .queue > li { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 12.5rem; gap: var(--s3) var(--s4); padding-block: var(--s4); border-bottom: 1px solid var(--line); }
@@ -206,16 +209,4 @@ tfoot th, tfoot td { font-weight: 600; border-bottom: 0; border-top: 1px solid v
   .bars li { grid-template-columns: 1fr; gap: var(--s1); }
   .field-row { grid-template-columns: 1fr; }
   h1 { font-size: 1.625rem; }
-}
-
-/* On phones, each entry stacks: task first, then its details on one line */
-@media (max-width: 640px) {
-  .entries, .entries tbody { display: block; }
-  .entries thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .entries tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); padding-block: var(--s3); border-bottom: 1px solid var(--line); }
-  .entries tbody tr:first-child { border-top: 1px solid var(--line-strong); }
-  .entries td, .entries .num { padding: 0; border: 0; }
-  .entries td:first-child { flex-basis: 100%; }
-  .entries td:last-child { margin-left: auto; }
-  .entries .num::after { content: " h/week"; }
 }

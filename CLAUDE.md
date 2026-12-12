@@ -9,7 +9,7 @@ Plain HTML, CSS and JavaScript in the browser, with Supabase for sign-in and dat
 - GitHub: https://github.com/VedaNarashanova/AI-Usage-Tracker
 - Supabase project ID: `xpgipdvnleyvjumlnesl`
 
-**The manager pages are not updated yet.** Authentication and the employee dashboard (`use-cases.html`) use the new database. `index.html` and `review.html` are switched off in `start()` in `app.js`, because `startOverview` and `startReview` still use the old design (`entries` table, `get_overview`, `review_entry`). Rewrite each one to match the migration, then switch it back on.
+**The analytics dashboard is not updated yet.** Authentication, the employee dashboard (`use-cases.html`) and manager review (`review.html`) use the new database. `index.html` is switched off in `start()` in `app.js`, because `startOverview` still uses the old design (`get_overview`). Rewrite it to use `get_company_totals`, then switch it back on.
 
 ## Users
 
@@ -22,7 +22,7 @@ Plain HTML, CSS and JavaScript in the browser, with Supabase for sign-in and dat
 |---|---|
 | `index.html` | Dashboard (managers only): total hours saved per week, by tool and by department |
 | `use-cases.html` | Employee dashboard: the user's own use cases, newest first, with add, edit and delete |
-| `review.html` | Manager: review use cases |
+| `review.html` | Managers only: everyone's use cases, with filters, status and comments |
 | `login.html` | Sign in or create an account |
 | `app.js` | All behaviour, one `start…` function per page, chosen by `data-page` on `<body>` |
 | `styles.css` | All styling, shared by every page |
@@ -56,6 +56,14 @@ Statuses: **Idea** (default), **Testing**, **In use**, **Rejected**. Only manage
 - Title, problem, tool, department and hours are required. The form checks them and shows errors next to each field; the database enforces them too.
 - The form limits hours to 0–168 and the length of text. The database only requires hours of 0 or more.
 - Status and manager comment are shown but never sent. The database refuses them.
+
+## Manager review rules
+
+- Shows every use case, newest first, with who submitted it. The department filter uses the use case's department, not the person's.
+- Reviews are saved only through `review_use_case`, which sets status and comment together. Always send the current comment, or it is cleared.
+- Managers cannot edit or delete other people's use cases.
+- Employees who open the page are sent to `use-cases.html`. The database also refuses them.
+- Both lists are drawn by `useCaseItem()` in `app.js`.
 
 ## Assumptions to confirm
 
