@@ -26,6 +26,7 @@ Every page uses the Supabase database.
 | `login.html` | Sign in or create an account |
 | `app.js` | All behaviour, one `start…` function per page, chosen by `data-page` on `<body>` |
 | `styles.css` | All styling, shared by every page |
+| `fonts/`, `favicon.svg` | The Onest font with its licence, and the logo |
 | `supabase/migrations/` | Database schema: tables, access rules and functions, as migration files |
 | `supabase/make-manager.sql` | Makes an existing account a manager |
 | `supabase/seed.sql` | Sample data: 5 made-up employees and 15 use cases. Safe to run twice, and says how to remove it |
@@ -89,10 +90,14 @@ Before changing the dashboard, load the `dashboard-development` skill (type `/da
 
 ## Design rules
 
-- Clean, simple, professional: white background, thin dividing lines, one accent colour, generous spacing.
-- Colours, spacing and fonts are CSS variables at the top of `styles.css`. Reuse them; avoid inline styles, except `--share` on chart bars.
-- Accent colour is for actions, links and chart bars. Green, amber and red are only for statuses, always with an icon and a label.
+- Modern and calm: a dark petrol sidebar, a light workspace, and white panels with soft corners. Below 900px the sidebar becomes a bar at the top.
+- Colours, spacing, corners and fonts are CSS variables at the top of `styles.css`. Reuse them; avoid inline styles, except the values `--share` and `--heat` that `app.js` sets for charts.
+- Lime is the brand highlight. Use it only on petrol: the logo, the active menu icon, the user's initials and the total hours.
+- Teal (`--accent`) is for buttons, links and chart bars. Grey, amber, green and red are only for statuses, always with an icon and a label. Red and green are also used for error and success messages.
+- The clock dial stands for time saved. It is decoration, on the sign-in page and the total card only.
+- The font is Onest, stored in `fonts/`. It covers Latin and Cyrillic. Do not load fonts or icons from other sites.
+- Icons are simple line drawings, 20px in the HTML and 16px in `app.js` (`icon()`), always next to a text label.
 - Each chart has its own scale, starting at zero. Bars always show their value, and the unit is stated under the chart title.
 - Use plain words, sentence case, and the same term everywhere ("use case", "hours saved", "status").
 - Every page has the same footer, with a link to the GitHub repository.
-- Use semantic HTML, label every field, keep focus visible, and make pages work at phone width.
+- Use semantic HTML, label every field, keep focus visible, keep text contrast at 4.5 or more, and check pages from 320px to 1920px wide.
