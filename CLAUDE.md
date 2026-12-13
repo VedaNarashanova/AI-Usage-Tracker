@@ -8,6 +8,7 @@ Plain HTML, CSS and JavaScript in the browser, with Supabase for sign-in and dat
 
 - GitHub: https://github.com/VedaNarashanova/AI-Usage-Tracker
 - Supabase project ID: `xpgipdvnleyvjumlnesl`
+- Live app: https://aiusagetracker.netlify.app
 
 Every page uses the Supabase database.
 
@@ -18,6 +19,8 @@ Every page uses the Supabase database.
 
 ## Pages
 
+Everything the browser needs is in `public/`. File names without a folder in this document (such as `app.js`) mean files in `public/`.
+
 | File | Purpose |
 |---|---|
 | `index.html` | Overview, managers only: the analytics dashboard |
@@ -27,13 +30,22 @@ Every page uses the Supabase database.
 | `app.js` | All behaviour, one `start…` function per page, chosen by `data-page` on `<body>` |
 | `styles.css` | All styling, shared by every page |
 | `fonts/`, `favicon.svg` | The Onest font with its licence, and the logo |
+| `_redirects` | Netlify rule: an address with no matching file opens `index.html` |
+| `netlify.toml` (project root) | Tells Netlify to publish `public/` |
 | `supabase/migrations/` | Database schema: tables, access rules and functions, as migration files |
 | `supabase/make-manager.sql` | Makes an existing account a manager |
 | `supabase/seed.sql` | Sample data: 5 made-up employees and 15 use cases. Safe to run twice, and says how to remove it |
 | `.env.example` | Names of the required settings, without values |
 | `.claude/skills/dashboard-development/` | Claude skill. Use it for any work on the dashboard, charts or metrics |
 
-Run locally with `npx serve -l 3000`, then open http://localhost:3000. Port 3000 matches Supabase's default address for email confirmation links.
+Run locally with `npx serve public -l 3000`, then open http://localhost:3000. Port 3000 matches Supabase's default address for email confirmation links. `serve` does not read `_redirects`, so unknown addresses show a 404 locally but not on Netlify.
+
+## Hosting
+
+- Netlify publishes only `public/`, with no build command. Keep documentation, SQL and settings files out of `public/`: everything in it can be opened by anyone.
+- `public/_redirects` contains `/* /index.html 200`, as the assignment requires. Existing files are served first, so the other pages are not affected.
+- `index.html` has `<base href="/">`. Without it, an unknown address with a folder in it, such as `/foo/bar`, opens without styling and gets stuck. Keep it above every link and script in the `<head>`.
+- The environment variables set in Netlify have no effect, because there is no build step.
 
 ## Data and security
 
