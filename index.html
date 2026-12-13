@@ -4,20 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Overview – AI Tracker</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
   <script defer src="app.js"></script>
 </head>
 <body data-page="overview">
   <header class="site-header">
-    <div class="wrap">
-      <a class="brand" href="index.html">AI Tracker</a>
-      <nav class="site-nav" aria-label="Main">
-        <a href="index.html" aria-current="page" data-manager hidden>Overview</a>
-        <a href="use-cases.html">My use cases</a>
-        <a href="review.html" data-manager hidden>Review</a>
-      </nav>
-      <p class="user"><strong id="user-name"></strong><span id="user-detail"></span> <button class="link-button" id="sign-out" type="button" hidden>Sign out</button></p>
+    <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="32" height="32">AI Tracker</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html" aria-current="page" data-manager hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16.5V10M10 16.5v-13M16 16.5V7.5"/></svg>Overview</a>
+      <a href="use-cases.html"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h7"/></svg>My use cases</a>
+      <a href="review.html" data-manager hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM7 10.2l2.1 2.1L13 8.2"/></svg>Review</a>
+    </nav>
+    <div class="user">
+      <span class="avatar" id="user-initials" aria-hidden="true"></span>
+      <strong id="user-name"></strong>
+      <span id="user-detail"></span>
+      <button class="sign-out" id="sign-out" type="button" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 3.5H5v13h7M9 10h8.5M14.5 7l3 3-3 3"/></svg>Sign out</button>
     </div>
   </header>
 
@@ -25,30 +29,46 @@
     <p class="message" id="message" role="alert" hidden></p>
     <p class="soft" id="loading">Loading…</p>
     <div id="content" hidden>
-      <h1>Overview</h1>
-      <p class="page-intro">How much time AI saves the company. <span id="updated"></span></p>
+      <div class="page-head">
+        <div>
+          <h1>Overview</h1>
+          <p class="page-intro">How much time AI saves the company.</p>
+        </div>
+        <p class="updated"><svg class="icon icon-small" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 4.8V8l2.2 1.4"/></svg><span id="updated"></span></p>
+      </div>
 
+      <template id="dial">
+        <svg class="dial" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ticks" cx="60" cy="60" r="50"/>
+          <path class="arc" d="M60 21a39 39 0 1 1-39 39"/>
+          <path class="hand" d="M60 60V36M60 60l-15 9"/>
+        </svg>
+      </template>
       <ul class="cards" id="cards" aria-label="Summary"></ul>
 
-      <p class="empty" id="no-results" hidden>No use cases are in use yet. Hours saved appear here once a use case has the status “In use”. <a href="review.html">Review use cases</a></p>
+      <div class="empty" id="no-results" hidden>
+        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16.5V10M10 16.5v-13M16 16.5V7.5"/></svg>
+        <p>No use cases are in use yet. Hours saved appear here once a use case has the status “In use”.</p>
+        <a href="review.html">Review use cases</a>
+      </div>
 
       <div id="results" hidden>
         <section class="charts">
-          <div>
+          <div class="panel">
             <h2 id="department-title">Hours saved by department</h2>
             <p class="section-note">Hours per week, use cases in use</p>
             <ul class="bars" id="by-department" aria-labelledby="department-title"></ul>
           </div>
-          <div>
+          <div class="panel">
             <h2 id="tool-title">Most used AI tools</h2>
             <p class="section-note">Number of use cases in use</p>
             <ul class="bars" id="by-tool" aria-labelledby="tool-title"></ul>
           </div>
         </section>
 
-        <section>
+        <section class="panel">
           <h2 id="matrix-title">Hours saved by department and tool</h2>
-          <p class="section-note">Hours per week, use cases in use</p>
+          <p class="section-note">Hours per week, use cases in use. Darker means more hours.</p>
           <div class="table-scroll" tabindex="0" role="region" aria-labelledby="matrix-title">
             <table class="matrix">
               <thead><tr id="matrix-head"></tr></thead>
@@ -62,7 +82,7 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap"><a href="https://github.com/VedaNarashanova/AI-Usage-Tracker">AI Tracker on GitHub</a></div>
+    <div class="wrap"><a href="https://github.com/VedaNarashanova/AI-Usage-Tracker"><svg class="icon icon-small" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4H3.5v8.5H12V10M9 3.5h3.5V7M12.5 3.5L7 9"/></svg>AI Tracker on GitHub</a></div>
   </footer>
 </body>
 </html>

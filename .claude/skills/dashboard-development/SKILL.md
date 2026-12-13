@@ -30,9 +30,9 @@ Write one sentence saying what is counted and what is left out, before writing c
 | Question | Form |
 |---|---|
 | How much in total? | Summary card with one large number |
-| How many in each state? | One summary card per status, with its status label |
+| How many in each state? | One summary card per status, with its status label and a thin meter for its share of all use cases |
 | Which is biggest? | Horizontal bars, sorted largest first |
-| How do two categories combine? | Table with totals |
+| How do two categories combine? | Table with totals, cells tinted teal by size (`--heat`) |
 
 - Do not use pie, doughnut, 3D or two-axis charts.
 - Do not add a chart library. Bars are HTML and CSS (`.bars`), drawn by `bars()` in `app.js`.

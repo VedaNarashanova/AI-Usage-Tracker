@@ -36,12 +36,34 @@ const STATUSES = {
   'Rejected': ['rejected', 'M4 4l8 8M12 4l-8 8'],
 };
 
+const ICONS = {
+  tool: 'M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6z',
+  department: 'M3 14V3h6.5v11M9.5 7H13v7M2 14h12M5.3 6h2M5.3 9h2',
+  date: 'M2.8 4h10.4v9.2H2.8zM2.8 7h10.4M5.5 2.3v3M10.5 2.3v3',
+  comment: 'M2.8 3h10.4v7.8H7.6l-3 2.4v-2.4H2.8z',
+};
+
+// Draws one of the fixed 16 by 16 icon shapes in this file.
+function icon(path) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.setAttribute('class', 'icon icon-small');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  shape.setAttribute('d', path);
+  svg.append(shape);
+  return svg;
+}
+
 function statusLabel(status) {
   const [style, path] = STATUSES[status];
-  const label = el('span', { class: `status status-${style}` });
-  label.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
-  label.append(status);
-  return label;
+  return el('span', { class: `status status-${style}` }, icon(path), status);
+}
+
+// "Ana Petrova" becomes "AP".
+function initials(name) {
+  const words = name.trim().split(/\s+/);
+  return [words[0], words.length > 1 ? words.at(-1) : ''].map((word) => [...word][0] || '').join('').toUpperCase();
 }
 
 function showMessage(text, kind = 'error', box = $('#message')) {
@@ -160,15 +182,23 @@ function renderOverview(totals, statusCounts) {
   const toolCounts = sumBy(totals, 'ai_tool', 'use_case_count');
   const total = departments.reduce((sum, [, hours]) => sum + hours, 0);
 
+  const allUseCases = statusCounts.reduce((sum, [, count]) => sum + count, 0);
+
   $('#cards').replaceChildren(
     el('li', { class: 'card card-main' },
+      $('#dial').content.cloneNode(true),
       el('p', { class: 'card-value' }, formatNumber(total)),
-      el('p', {}, `${total === 1 ? 'hour' : 'hours'} saved per week`),
+      el('p', { class: 'card-unit' }, `${total === 1 ? 'hour' : 'hours'} saved per week`),
       el('p', { class: 'soft small' }, 'Counts only use cases in use')),
-    ...statusCounts.map(([status, count]) => el('li', { class: 'card' },
-      statusLabel(status),
-      el('p', { class: 'card-value' }, String(count)),
-      el('p', { class: 'soft small' }, count === 1 ? 'use case' : 'use cases'))));
+    ...statusCounts.map(([status, count]) => {
+      const part = el('span');
+      part.style.setProperty('--share', allUseCases ? count / allUseCases : 0);
+      return el('li', { class: 'card' },
+        statusLabel(status),
+        el('p', { class: 'card-value' }, String(count)),
+        el('p', { class: 'soft small' }, count === 1 ? 'use case' : 'use cases'),
+        el('div', { class: `meter meter-${STATUSES[status][0]}`, 'aria-hidden': 'true' }, part));
+    }));
 
   $('#no-results').hidden = totals.length > 0;
   $('#results').hidden = !totals.length;
@@ -178,6 +208,7 @@ function renderOverview(totals, statusCounts) {
   $('#by-tool').replaceChildren(...bars(toolCounts, ''));
 
   const toolHours = sumBy(totals, 'ai_tool', 'hours_saved_per_week');
+  const largestCell = Math.max(...totals.map((row) => Number(row.hours_saved_per_week)));
   const number = (text, style = '') => el('td', { class: `num ${style}` }, text);
   $('#matrix-head').replaceChildren(
     el('th', { scope: 'col' }, 'Department'),
@@ -187,7 +218,10 @@ function renderOverview(totals, statusCounts) {
     el('th', { scope: 'row' }, department),
     ...toolHours.map(([tool]) => {
       const cell = totals.find((row) => row.department === department && row.ai_tool === tool);
-      return number(cell ? formatNumber(cell.hours_saved_per_week) : '–');
+      if (!cell) return number('–');
+      const box = number(formatNumber(cell.hours_saved_per_week));
+      box.style.setProperty('--heat', largestCell ? cell.hours_saved_per_week / largestCell : 0);
+      return box;
     }),
     number(formatNumber(hours), 'total'))));
   $('#matrix-foot').replaceChildren(el('th', { scope: 'row' }, 'Total'),
@@ -206,7 +240,7 @@ async function startOverview() {
     const latest = JSON.stringify([totals, statusCounts]);
     if (latest !== shown) renderOverview(totals, statusCounts);
     shown = latest;
-    $('#updated').textContent = `Updated at ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.`;
+    $('#updated').textContent = `Updated at ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
   }
 
   async function refresh() {
@@ -239,11 +273,8 @@ async function startOverview() {
 const USE_CASE_COLUMNS = 'id, title, problem, ai_tool, department_id, hours_saved_per_week, status, manager_comment, created_at, '
   + 'department:departments!use_cases_department_id_fkey(name)';
 
-// "Claude, IT. Added 12 Dec 2026."
-function useCaseDetails(useCase) {
-  const added = new Date(useCase.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  return `${useCase.ai_tool === 'Other' ? 'Other tool' : useCase.ai_tool}, ${useCase.department.name}. Added ${added}.`;
-}
+const toolName = (useCase) => (useCase.ai_tool === 'Other' ? 'Other tool' : useCase.ai_tool);
+const addedOn = (useCase) => `Added ${new Date(useCase.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
 const submitter = (useCase) => useCase.person?.full_name || 'someone without a name';
 
@@ -252,16 +283,24 @@ function useCaseItem(useCase, ...buttons) {
   return el('li', {},
     el('div', {},
       el('div', { class: 'title-line' }, el('h2', { class: 'item-title' }, useCase.title), statusLabel(useCase.status)),
-      'person' in useCase ? el('p', {}, `Submitted by ${submitter(useCase)}`) : null,
-      el('p', { class: 'soft' }, useCaseDetails(useCase)),
-      el('p', { class: 'queue-estimate user-text' }, useCase.problem),
+      'person' in useCase
+        ? el('p', { class: 'submitter' },
+          el('span', { class: 'avatar', 'aria-hidden': 'true' }, initials(useCase.person?.full_name || '?')),
+          `Submitted by ${submitter(useCase)}`)
+        : null,
+      el('p', { class: 'meta' },
+        el('span', {}, icon(ICONS.tool), toolName(useCase)),
+        el('span', {}, icon(ICONS.department), useCase.department.name),
+        el('span', {}, icon(ICONS.date), addedOn(useCase))),
+      el('p', { class: 'problem user-text' }, useCase.problem),
       useCase.manager_comment
-        ? el('p', { class: 'comment user-text' }, el('strong', {}, 'Manager’s comment: '), useCase.manager_comment)
+        ? el('div', { class: 'comment' }, icon(ICONS.comment),
+          el('p', { class: 'user-text' }, el('strong', {}, 'Manager’s comment: '), useCase.manager_comment))
         : null),
-    el('p', { class: 'queue-hours' },
+    el('p', { class: 'hours' },
       el('strong', {}, formatNumber(useCase.hours_saved_per_week)), ' ',
       el('span', { class: 'soft small' }, Number(useCase.hours_saved_per_week) === 1 ? 'hour per week' : 'hours per week')),
-    el('div', { class: 'queue-actions' }, ...buttons));
+    el('div', { class: 'item-actions' }, ...buttons));
 }
 
 // My use cases ---------------------------------------------------------
@@ -421,7 +460,7 @@ async function startReview() {
   function openReview(useCase) {
     reviewing = useCase;
     $('#review-dialog-title').textContent = useCase.title;
-    $('#review-details').textContent = `Submitted by ${submitter(useCase)}. ${useCaseDetails(useCase)}`;
+    $('#review-details').textContent = `Submitted by ${submitter(useCase)}. ${toolName(useCase)}, ${useCase.department.name}. ${addedOn(useCase)}.`;
     $('#review-problem').textContent = useCase.problem;
     form.elements.status.value = useCase.status;
     form.elements.comment.value = useCase.manager_comment || '';
@@ -518,8 +557,10 @@ async function start() {
   }
 
   const department = profile.department?.name || 'no department';
-  $('#user-name').textContent = profile.full_name || session.user.email;
-  $('#user-detail').textContent = `, ${isManager ? 'manager' : department}`;
+  const name = profile.full_name || session.user.email;
+  $('#user-name').textContent = name;
+  $('#user-initials').textContent = initials(name);
+  $('#user-detail').textContent = isManager ? 'Manager' : department;
   document.querySelectorAll('[data-manager]').forEach((link) => { link.hidden = !isManager; });
 
   await { overview: startOverview, 'use-cases': startUseCases, review: startReview }[page](profile);
