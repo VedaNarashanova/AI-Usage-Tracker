@@ -1,0 +1,4 @@
+# The website is everything in public/. There is no build step.
+# This overrides the publish directory set in the Netlify dashboard.
+[build]
+  publish = "public"
